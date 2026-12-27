@@ -107,5 +107,7 @@ export default class BootROM extends Phaser.Scene {
         this.player.y = Phaser.Math.Clamp(
         this.player.y, 32, 608
 );
+
+        this.player.updateAnimation(dx, dy);
     }
 }
