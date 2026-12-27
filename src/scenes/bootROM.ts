@@ -1,9 +1,10 @@
 
 import Phaser from 'phaser';
+import Player from '../entities/Player';
 
 export default class BootROM extends Phaser.Scene {
 
-    private player!: Phaser.GameObjects.Rectangle;
+    private player!: Player;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
 
     private wasd!: {
@@ -48,14 +49,8 @@ export default class BootROM extends Phaser.Scene {
             color: '#8299ad'
         });
 
-        // Create our temporary player
-        this.player = this.add.rectangle(
-            480, 320,
-            32, 32,
-            0x64ffda
-        );
-
-        this.player.setStrokeStyle(2, 0xffffff);
+       //instantiate Robot
+        this.player = new Player(this, 480, 320);
 
         // Initialize keyboard controls
         this.cursors =
@@ -105,12 +100,12 @@ export default class BootROM extends Phaser.Scene {
         this.player.y += direction.y * speed * delta / 1000;
 
         // Keep the player inside the screen
-        this.player.x = Phaser.Math.Clamp(
-            this.player.x, 16, 944
-        );
+         this.player.x = Phaser.Math.Clamp(
+         this.player.x, 32, 928
+);
 
         this.player.y = Phaser.Math.Clamp(
-            this.player.y, 16, 624
-        );
+        this.player.y, 32, 608
+);
     }
 }
