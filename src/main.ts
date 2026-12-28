@@ -1,6 +1,7 @@
 import './style.css';
 import Phaser from 'phaser';
-import BOOTROM from './scenes/bootROM';
+import BootROM from './scenes/bootROM';
+import CPUCore from './scenes/CPUCore';
 
 const config: Phaser.Types.Core.GameConfig = {
         type: Phaser.AUTO,
@@ -19,7 +20,7 @@ const config: Phaser.Types.Core.GameConfig = {
           autoCenter: Phaser.Scale.CENTER_BOTH
         },
 
-        scene: [BOOTROM]
+        scene: [BootROM, CPUCore]
 
 };
 

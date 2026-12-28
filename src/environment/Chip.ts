@@ -7,6 +7,7 @@ export default class Chip {
     public readonly bounds: Phaser.Geom.Rectangle;
     public readonly label: string;
     public readonly description: string;
+    public readonly destination?: string;
 
 
     constructor(
@@ -17,7 +18,8 @@ export default class Chip {
         height: number,
         label: string,
         color: number,
-        description: string = ''
+        description: string = '',
+        destination?: string
     ) {
 
         this.bounds = new Phaser.Geom.Rectangle(
@@ -26,6 +28,8 @@ export default class Chip {
 
         this.label = label;
         this.description = description;
+
+        this.destination = destination;
 
         const graphics = scene.add.graphics();
 

@@ -1,0 +1,108 @@
+
+import BaseScene from './BaseScene';
+import CircuitBoard from '../environment/CircuitBoard';
+import Chip from '../environment/Chip';
+
+export default class CPUCore extends BaseScene {
+
+    constructor() {
+        super('CPUCore');
+    }
+
+    create() {
+
+        this.cameras.main.setBackgroundColor('#0b1220');
+
+        new CircuitBoard(this);
+
+        this.chips = [
+
+            new Chip(
+                this, 50, 100,
+                250, 100,
+                'PROGRAM COUNTER', 0x64ffda,
+                'PROGRAM COUNTER (PC)\n\n' +
+                'Stores the address of the current ' +
+                'instruction.\n\n' +
+                'The next PC value depends on instruction ' +
+                'length, branches and jumps.'
+            ),
+
+            new Chip(
+                this, 355, 100,
+                250, 100,
+                'INSTRUCTION MEM', 0x64ffda,
+                'INSTRUCTION MEMORY\n\n' +
+                'Stores program instructions.\n\n' +
+                'The processor uses the program counter ' +
+                'to determine which instruction to fetch.'
+            ),
+
+            new Chip(
+                this, 660, 100,
+                250, 100,
+                'CONTROL UNIT', 0xb49aff,
+                'CONTROL UNIT\n\n' +
+                'Decodes instructions and generates ' +
+                'control signals for the processor datapath.'
+            ),
+
+            new Chip(
+                this, 50, 360,
+                250, 100,
+                'REGISTER FILE', 0x82b9ff,
+                'REGISTER FILE\n\n' +
+                'Provides fast storage for operands ' +
+                'and computation results.\n\n' +
+                'RV32I contains 32 integer registers, ' +
+                'each 32 bits wide.'
+            ),
+
+            new Chip(
+                this, 660, 360,
+                250, 100,
+                'ALU', 0xffca76,
+                'ARITHMETIC LOGIC UNIT\n\n' +
+                'Performs arithmetic and logical operations, ' +
+                'including addition, subtraction, AND, OR, ' +
+                'XOR and shifts.'
+            ),
+
+            new Chip(
+                this, 50, 500,
+                250, 80,
+                'BOOT ROM RETURN', 0x64ffda,
+                'Return to Boot ROM.',
+                'BootROM'
+            ),
+
+            new Chip(
+                this, 660, 500,
+                250, 80,
+                'RESEARCH', 0xb49aff,
+                'COMPUTER ARCHITECTURE RESEARCH\n\n' +
+                'Exploring RISC-V processor architecture, ' +
+                'digital hardware and on-chip communication.\n\n' +
+                'Research exhibit under development.'
+            )
+        ];
+
+        this.add.text(30, 25, 'CPU CORE', {
+            fontSize: '28px',
+            fontFamily: 'monospace',
+            color: '#b49aff'
+        });
+
+        this.add.text(
+            30, 65,
+            'PROCESSOR ARCHITECTURE // SECTOR 01',
+            {
+                fontSize: '14px',
+                fontFamily: 'monospace',
+                color: '#8299ad'
+            }
+        );
+
+        this.initializeScene(480, 320);
+    }
+}
