@@ -3,10 +3,12 @@ import BaseScene from './BaseScene';
 import CircuitBoard from '../environment/CircuitBoard';
 import Chip from '../environment/Chip';
 import ALUPanel from '../ui/ALUPanel';
+import RegisterFilePanel from '../ui/RegisterFilePanel';
 
 export default class CPUCore extends BaseScene {
 
     private aluPanel!: ALUPanel;
+    private registerFilePanel!: RegisterFilePanel;
 
     constructor() {
         super('CPUCore');
@@ -109,6 +111,8 @@ export default class CPUCore extends BaseScene {
         this.initializeScene(480, 320);
 
         this.aluPanel = new ALUPanel(this);
+
+        this.registerFilePanel = new RegisterFilePanel(this);
     }
 
     protected override handleInteraction(chip: Chip) {
@@ -116,6 +120,13 @@ export default class CPUCore extends BaseScene {
         if (chip.label === 'ALU') {
 
             this.aluPanel.open();
+
+            return;
+        }
+
+        if (chip.label === 'REGISTER FILE') {
+
+            this.registerFilePanel.open();
 
             return;
         }
@@ -128,16 +139,26 @@ export default class CPUCore extends BaseScene {
         escapePressed: boolean
     ): boolean {
 
-        if (!this.aluPanel.isOpen()) {
+        if (this.aluPanel.isOpen()) {
 
-            return false;
+            if (interactPressed || escapePressed) {
+
+                this.aluPanel.close();
+            }
+
+            return true;
         }
 
-        if (interactPressed || escapePressed) {
+        if (this.registerFilePanel.isOpen()) {
 
-            this.aluPanel.close();
+            if (interactPressed || escapePressed) {
+
+                this.registerFilePanel.close();
+            }
+
+            return true;
         }
 
-        return true;
+        return false;
     }
 }
