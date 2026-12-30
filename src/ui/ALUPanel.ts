@@ -1,11 +1,18 @@
 
 import Phaser from 'phaser';
 import ALU from '../hardware/ALU';
-import type { ALUOperation } from '../hardware/ALU';
+
+import type {
+    ALUOperation,
+    ALUWidth
+} from '../hardware/ALU';
 
 export default class ALUPanel {
 
+    private scene: Phaser.Scene;
     private container: Phaser.GameObjects.Container;
+
+    private width: ALUWidth = 8;
 
     private a = 0;
     private b = 0;
@@ -19,14 +26,15 @@ export default class ALUPanel {
     private operationButtons =
         new Map<ALUOperation, Phaser.GameObjects.Text>();
 
+    private widthButtons =
+        new Map<ALUWidth, Phaser.GameObjects.Text>();
+
     private flags =
         new Map<string, Phaser.GameObjects.Text>();
 
-    private resultText!: Phaser.GameObjects.Text;
     private aValue!: Phaser.GameObjects.Text;
     private bValue!: Phaser.GameObjects.Text;
-
-    private scene: Phaser.Scene;
+    private resultValue!: Phaser.GameObjects.Text;
 
     constructor(scene: Phaser.Scene) {
 
@@ -35,6 +43,68 @@ export default class ALUPanel {
         this.container = scene.add.container(480, 320);
 
         this.container.setDepth(200);
+
+        this.buildPanel();
+
+        this.container.setVisible(false);
+    }
+
+    private createText(
+        x: number,
+        y: number,
+        content: string,
+        size: number = 14,
+        color: string = '#c3dce4'
+    ): Phaser.GameObjects.Text {
+
+        const text = this.scene.add.text(
+            x, y, content,
+            {
+                fontFamily: 'monospace',
+                fontSize: `${size}px`,
+                color
+            }
+        );
+
+        this.container.add(text);
+
+        return text;
+    }
+
+    private createButton(
+        x: number,
+        y: number,
+        content: string,
+        callback: () => void
+    ): Phaser.GameObjects.Text {
+
+        const button = this.createText(
+            x, y, content
+        );
+
+        button.setPadding(8, 5);
+        button.setBackgroundColor('#172631');
+
+        button.setInteractive({
+            useHandCursor: true
+        });
+
+        button.on('pointerdown', callback);
+
+        return button;
+    }
+
+    private buildPanel(): void {
+
+        this.container.removeAll(true);
+
+        this.aBits = [];
+        this.bBits = [];
+        this.resultBits = [];
+
+        this.operationButtons.clear();
+        this.widthButtons.clear();
+        this.flags.clear();
 
         this.createBackground();
         this.createHeader();
@@ -45,33 +115,9 @@ export default class ALUPanel {
         this.createFooter();
 
         this.refresh();
-
-        this.container.setVisible(false);
     }
 
-    private createText(
-        x: number,
-        y: number,
-        content: string,
-        size: number = 16,
-        color: string = '#c3dce4'
-    ): Phaser.GameObjects.Text {
-
-        const text = this.scene.add.text(
-            x, y, content,
-            {
-                fontFamily: 'monospace',
-                fontSize: `${size}px`,
-                color: color
-            }
-        );
-
-        this.container.add(text);
-
-        return text;
-    }
-
-    private createBackground() {
+    private createBackground(): void {
 
         const overlay = this.scene.add.rectangle(
             0, 0, 960, 640,
@@ -81,7 +127,7 @@ export default class ALUPanel {
         overlay.setInteractive();
 
         const background = this.scene.add.rectangle(
-            0, 0, 780, 560,
+            0, 0, 880, 600,
             0x0b1822
         );
 
@@ -93,19 +139,48 @@ export default class ALUPanel {
         ]);
     }
 
-    private createHeader() {
+    private createHeader(): void {
 
         this.createText(
-            -350, -250,
+            -410, -280,
             'ALU // EXECUTION TERMINAL',
             24, '#ffca76'
         );
 
+        const widths: ALUWidth[] = [8, 32];
+
+        widths.forEach((width, i) => {
+
+            const button = this.createButton(
+                -410 + i * 160,
+                -242,
+                `${width}-BIT MODE`,
+                () => this.setWidth(width)
+            );
+
+            this.widthButtons.set(width, button);
+        });
+
         this.createText(
-            -350, -215,
-            '8-BIT COMBINATIONAL LOGIC',
-            14, '#8299ad'
+            90, -235,
+            'RV32I INTEGER OPERATIONS',
+            13, '#8299ad'
         );
+    }
+
+    private setWidth(width: ALUWidth): void {
+
+        if (this.width === width) return;
+
+        this.width = width;
+
+        if (width === 8) {
+
+            this.a &= 0xFF;
+            this.b &= 0xFF;
+        }
+
+        this.buildPanel();
     }
 
     private createBitRow(
@@ -115,26 +190,49 @@ export default class ALUPanel {
 
         const bits: Phaser.GameObjects.Text[] = [];
 
-        for (let i = 0; i < 8; i++) {
+        const columns =
+            this.width === 32 ? 16 : 8;
 
-            const bit = 7 - i;
+        const spacing =
+            this.width === 32 ? 51 : 103;
 
-            const x = -350 + i * 90;
+        for (let i = 0; i < this.width; i++) {
 
-            const text = this.createText(
-                x, y, '0', 26, '#8299ad'
+            const bit = this.width - 1 - i;
+
+            const column = i % columns;
+            const row = Math.floor(i / columns);
+
+            const x = -410 + column * spacing;
+            const bitY = y + row * 36;
+
+            this.createText(
+                x + 8, bitY,
+                String(bit),
+                10, '#8299ad'
             );
 
-            text.setBackgroundColor('#172631');
-            text.setPadding(24, 8);
+            const cell = this.createText(
+                x, bitY + 12,
+                '0',
+                14
+            );
+
+            cell.setFixedSize(
+                this.width === 32 ? 42 : 90,
+                23
+            );
+
+            cell.setPadding(8, 3);
+            cell.setBackgroundColor('#172631');
 
             if (onToggle) {
 
-                text.setInteractive({
+                cell.setInteractive({
                     useHandCursor: true
                 });
 
-                text.on('pointerdown', () => {
+                cell.on('pointerdown', () => {
 
                     onToggle(bit);
 
@@ -142,230 +240,235 @@ export default class ALUPanel {
                 });
             }
 
-            bits.push(text);
+            bits.push(cell);
         }
 
         return bits;
     }
 
-    private createOperands() {
+    private createOperands(): void {
 
         this.createText(
-            -350, -180,
-            'OPERAND A', 16, '#64ffda'
+            -410, -205,
+            'OPERAND A',
+            14, '#82b9ff'
         );
 
         this.aValue = this.createText(
-            230, -180, '0'
+            -220, -205, '',
+            14, '#82b9ff'
         );
 
         this.aBits = this.createBitRow(
-            -155,
-            (bit) => {
+            -185,
+            bit => {
 
-                this.a ^= 1 << bit;
+                this.a =
+                    (this.a ^ (1 << bit)) >>> 0;
             }
         );
 
         this.createText(
-            -350, -85,
-            'OPERAND B', 16, '#64ffda'
+            -410, -105,
+            'OPERAND B',
+            14, '#82b9ff'
         );
 
         this.bValue = this.createText(
-            230, -85, '0'
+            -220, -105, '',
+            14, '#82b9ff'
         );
 
         this.bBits = this.createBitRow(
-            -60,
-            (bit) => {
+            -85,
+            bit => {
 
-                this.b ^= 1 << bit;
+                this.b =
+                    (this.b ^ (1 << bit)) >>> 0;
             }
         );
     }
 
-    private createOperations() {
+    private createOperations(): void {
 
         const operations: ALUOperation[] = [
-            'ADD',
-            'SUB',
-            'AND',
-            'OR',
-            'XOR'
+            'ADD', 'SUB', 'AND', 'OR', 'XOR',
+            'SLL', 'SRL', 'SRA', 'SLT', 'SLTU'
         ];
 
         operations.forEach((operation, i) => {
 
-            const button = this.createText(
-                -350 + i * 145,
-                15,
+            const column = i % 5;
+            const row = Math.floor(i / 5);
+
+            const button = this.createButton(
+                -410 + column * 165,
+                -5 + row * 33,
                 operation,
-                20
+                () => {
+
+                    this.operation = operation;
+
+                    this.refresh();
+                }
             );
 
-            button.setPadding(22, 10);
-
-            button.setInteractive({
-                useHandCursor: true
-            });
-
-            button.on('pointerdown', () => {
-
-                this.operation = operation;
-
-                this.refresh();
-            });
+            button.setFixedSize(145, 28);
 
             this.operationButtons.set(
-                operation,
-                button
+                operation, button
             );
         });
     }
 
-    private createOutput() {
+    private createOutput(): void {
 
         this.createText(
-            -350, 80,
-            'RESULT BUS [7:0]',
-            16, '#64ffda'
+            -410, 68,
+            'RESULT',
+            14, '#64ffda'
         );
 
-        this.resultBits = this.createBitRow(105);
-
-        this.resultText = this.createText(
-            -350, 165,
-            '',
-            16, '#64ffda'
+        this.resultValue = this.createText(
+            -220, 68, '',
+            14, '#64ffda'
         );
+
+        this.resultBits = this.createBitRow(90);
     }
 
-    private createFlags() {
+    private createFlags(): void {
 
         const names = [
-            'Z', 'N', 'C', 'V'
+            'ZERO',
+            'NEGATIVE',
+            'CARRY',
+            'OVERFLOW'
         ];
 
         names.forEach((name, i) => {
 
             const flag = this.createText(
-                -350 + i * 180,
-                205,
+                -410 + i * 205,
+                190,
                 `${name}: 0`,
-                20
+                14, '#8299ad'
             );
+
+            flag.setPadding(8, 5);
+            flag.setBackgroundColor('#172631');
 
             this.flags.set(name, flag);
         });
     }
 
-    private createFooter() {
+    private createFooter(): void {
+
+        this.createButton(
+            -410, 240,
+            '[ RESET OPERANDS ]',
+            () => {
+
+                this.a = 0;
+                this.b = 0;
+                this.operation = 'ADD';
+
+                this.refresh();
+            }
+        );
 
         this.createText(
-            -350, 250,
+            240, 250,
             '[ E / ESC ] CLOSE',
-            14, '#8299ad'
+            13, '#8299ad'
         );
-
-        const reset = this.createText(
-            240, 245,
-            '[ RESET ]',
-            16, '#ffca76'
-        );
-
-        reset.setInteractive({
-            useHandCursor: true
-        });
-
-        reset.on('pointerdown', () => {
-
-            this.a = 0;
-            this.b = 0;
-            this.operation = 'ADD';
-
-            this.refresh();
-        });
     }
 
-    private updateBits(
-        bits: Phaser.GameObjects.Text[],
-        value: number
-    ) {
+    private formatValue(value: number): string {
 
-        bits.forEach((text, i) => {
+        const signBit =
+            2 ** (this.width - 1);
 
-            const bit = (value >> (7 - i)) & 1;
+        const signed = value >= signBit
+            ? value - 2 ** this.width
+            : value;
 
-            text.setText(String(bit));
+        const hex = value
+            .toString(16)
+            .toUpperCase()
+            .padStart(this.width / 4, '0');
 
-            text.setColor(
-                bit ? '#64ffda' : '#8299ad'
+        return (
+            `HEX: ${hex} | ` +
+            `U: ${value} | S: ${signed}`
+        );
+    }
+
+    private refreshBits(
+        cells: Phaser.GameObjects.Text[],
+        value: number,
+        activeColor: string,
+        activeBackground: string
+    ): void {
+
+        cells.forEach((cell, i) => {
+
+            const bit =
+                (value >>> (this.width - 1 - i)) & 1;
+
+            cell.setText(String(bit));
+
+            cell.setColor(
+                bit ? activeColor : '#8299ad'
             );
 
-            text.setBackgroundColor(
-                bit ? '#16443f' : '#172631'
+            cell.setBackgroundColor(
+                bit ? activeBackground : '#172631'
             );
         });
     }
 
-    private updateFlag(
-        name: string,
-        active: boolean
-    ) {
-
-        const flag = this.flags.get(name);
-
-        if (!flag) {
-            return;
-        }
-
-        flag.setText(
-            `${name}: ${active ? 1 : 0}`
-        );
-
-        flag.setColor(
-            active ? '#64ffda' : '#8299ad'
-        );
-    }
-
-    private refresh() {
+    private refresh(): void {
 
         const output = ALU.execute(
             this.a,
             this.b,
-            this.operation
+            this.operation,
+            this.width
         );
 
-        this.updateBits(this.aBits, this.a);
-        this.updateBits(this.bBits, this.b);
+        this.refreshBits(
+            this.aBits,
+            this.a,
+            '#82b9ff',
+            '#243b52'
+        );
 
-        this.updateBits(
+        this.refreshBits(
+            this.bBits,
+            this.b,
+            '#82b9ff',
+            '#243b52'
+        );
+
+        this.refreshBits(
             this.resultBits,
-            output.result
+            output.result,
+            '#64ffda',
+            '#16443f'
         );
 
-        this.aValue.setText(`DEC: ${this.a}`);
-        this.bValue.setText(`DEC: ${this.b}`);
-
-        const signed = output.result >= 128
-            ? output.result - 256
-            : output.result;
-
-        const hex = output.result
-            .toString(16)
-            .toUpperCase()
-            .padStart(2, '0');
-
-        this.resultText.setText(
-            `UNSIGNED: ${output.result}   ` +
-            `SIGNED: ${signed}   HEX: 0x${hex}`
+        this.aValue.setText(
+            this.formatValue(this.a)
         );
 
-        this.updateFlag('Z', output.zero);
-        this.updateFlag('N', output.negative);
-        this.updateFlag('C', output.carry);
-        this.updateFlag('V', output.overflow);
+        this.bValue.setText(
+            this.formatValue(this.b)
+        );
+
+        this.resultValue.setText(
+            this.formatValue(output.result)
+        );
 
         this.operationButtons.forEach(
             (button, operation) => {
@@ -382,16 +485,57 @@ export default class ALUPanel {
                 );
             }
         );
+
+        this.widthButtons.forEach(
+            (button, width) => {
+
+                const selected =
+                    width === this.width;
+
+                button.setColor(
+                    selected ? '#82b9ff' : '#8299ad'
+                );
+
+                button.setBackgroundColor(
+                    selected ? '#243b52' : '#172631'
+                );
+            }
+        );
+
+        const values = {
+            ZERO: output.zero,
+            NEGATIVE: output.negative,
+            CARRY: output.carry,
+            OVERFLOW: output.overflow
+        };
+
+        this.flags.forEach((flag, name) => {
+
+            const active =
+                values[name as keyof typeof values];
+
+            flag.setText(
+                `${name}: ${active ? 1 : 0}`
+            );
+
+            flag.setColor(
+                active ? '#64ffda' : '#8299ad'
+            );
+
+            flag.setBackgroundColor(
+                active ? '#16443f' : '#172631'
+            );
+        });
     }
 
-    public open() {
+    public open(): void {
 
         this.refresh();
 
         this.container.setVisible(true);
     }
 
-    public close() {
+    public close(): void {
 
         this.container.setVisible(false);
     }
@@ -401,3 +545,4 @@ export default class ALUPanel {
         return this.container.visible;
     }
 }
+
