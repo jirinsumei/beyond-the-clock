@@ -2,8 +2,11 @@
 import BaseScene from './BaseScene';
 import CircuitBoard from '../environment/CircuitBoard';
 import Chip from '../environment/Chip';
+import ALUPanel from '../ui/ALUPanel';
 
 export default class CPUCore extends BaseScene {
+
+    private aluPanel!: ALUPanel;
 
     constructor() {
         super('CPUCore');
@@ -104,5 +107,37 @@ export default class CPUCore extends BaseScene {
         );
 
         this.initializeScene(480, 320);
+
+        this.aluPanel = new ALUPanel(this);
+    }
+
+    protected override handleInteraction(chip: Chip) {
+
+        if (chip.label === 'ALU') {
+
+            this.aluPanel.open();
+
+            return;
+        }
+
+        super.handleInteraction(chip);
+    }
+
+    protected override handleCustomPanel(
+        interactPressed: boolean,
+        escapePressed: boolean
+    ): boolean {
+
+        if (!this.aluPanel.isOpen()) {
+
+            return false;
+        }
+
+        if (interactPressed || escapePressed) {
+
+            this.aluPanel.close();
+        }
+
+        return true;
     }
 }

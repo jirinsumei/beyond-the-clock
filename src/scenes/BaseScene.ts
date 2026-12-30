@@ -116,20 +116,28 @@ export default class BaseScene extends Phaser.Scene {
         this.cameras.main.fadeOut(400, 0, 0, 0);
     }
 
-   protected handleInteraction(chip: Chip) {
+    protected handleInteraction(chip: Chip) {
 
-    if (chip.destination) {
+        if (chip.destination) {
 
-        this.transitionTo(chip.destination);
+            this.transitionTo(chip.destination);
 
-    } else {
+        } else {
 
-        this.infoPanel.open(
-            chip.label,
-            chip.description
-        );
+            this.infoPanel.open(
+                chip.label,
+                chip.description
+            );
+        }
     }
-}
+
+    protected handleCustomPanel(
+        _interactPressed: boolean,
+        _escapePressed: boolean
+    ): boolean {
+
+        return false;
+    }
 
     update(_time: number, delta: number) {
 
@@ -146,6 +154,16 @@ export default class BaseScene extends Phaser.Scene {
             Phaser.Input.Keyboard.JustDown(
                 this.escapeKey
             );
+
+        if (this.handleCustomPanel(
+            interactPressed,
+            escapePressed
+        )) {
+
+            this.player.updateAnimation(0, 0);
+
+            return;
+        }
 
         if (this.infoPanel.isOpen()) {
 
