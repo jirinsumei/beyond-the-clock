@@ -4,11 +4,13 @@ import CircuitBoard from '../environment/CircuitBoard';
 import Chip from '../environment/Chip';
 import ALUPanel from '../ui/ALUPanel';
 import RegisterFilePanel from '../ui/RegisterFilePanel';
+import InstructionDecoderPanel from '../ui/InstructionDecoderPanel';
 
 export default class CPUCore extends BaseScene {
 
     private aluPanel!: ALUPanel;
     private registerFilePanel!: RegisterFilePanel;
+    private instructionDecoderPanel!: InstructionDecoderPanel;
 
     constructor() {
         super('CPUCore');
@@ -113,6 +115,8 @@ export default class CPUCore extends BaseScene {
         this.aluPanel = new ALUPanel(this);
 
         this.registerFilePanel = new RegisterFilePanel(this);
+
+        this.instructionDecoderPanel = new InstructionDecoderPanel(this);
     }
 
     protected override handleInteraction(chip: Chip) {
@@ -120,14 +124,18 @@ export default class CPUCore extends BaseScene {
         if (chip.label === 'ALU') {
 
             this.aluPanel.open();
-
             return;
         }
 
         if (chip.label === 'REGISTER FILE') {
 
             this.registerFilePanel.open();
+            return;
+        }
 
+        if (chip.label === 'CONTROL UNIT') {
+
+            this.instructionDecoderPanel.open();
             return;
         }
 
@@ -135,30 +143,40 @@ export default class CPUCore extends BaseScene {
     }
 
     protected override handleCustomPanel(
-        interactPressed: boolean,
-        escapePressed: boolean
-    ): boolean {
+    interactPressed: boolean,
+    escapePressed: boolean
+): boolean {
 
-        if (this.aluPanel.isOpen()) {
+    if (this.aluPanel.isOpen()) {
 
-            if (interactPressed || escapePressed) {
+        if (interactPressed || escapePressed) {
 
-                this.aluPanel.close();
-            }
-
-            return true;
+            this.aluPanel.close();
         }
 
-        if (this.registerFilePanel.isOpen()) {
-
-            if (interactPressed || escapePressed) {
-
-                this.registerFilePanel.close();
-            }
-
-            return true;
-        }
-
-        return false;
+        return true;
     }
+
+    if (this.registerFilePanel.isOpen()) {
+
+        if (interactPressed || escapePressed) {
+
+            this.registerFilePanel.close();
+        }
+
+        return true;
+    }
+
+    if (this.instructionDecoderPanel.isOpen()) {
+
+        if (interactPressed || escapePressed) {
+
+            this.instructionDecoderPanel.close();
+        }
+
+        return true;
+    }
+
+    return false;
+}
 }
