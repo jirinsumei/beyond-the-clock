@@ -5,13 +5,16 @@ import Chip from '../environment/Chip';
 import ALUPanel from '../ui/ALUPanel';
 import RegisterFilePanel from '../ui/RegisterFilePanel';
 import InstructionDecoderPanel from '../ui/InstructionDecoderPanel';
+import InstructionMemoryPanel from '../ui/InstructionMemoryPanel';
+import ProgramCounterPanel from '../ui/ProgramCounterPanel';
 
 export default class CPUCore extends BaseScene {
 
     private aluPanel!: ALUPanel;
     private registerFilePanel!: RegisterFilePanel;
     private instructionDecoderPanel!: InstructionDecoderPanel;
-
+    private instructionMemoryPanel!: InstructionMemoryPanel;
+    private programCounterPanel!: ProgramCounterPanel;
     constructor() {
         super('CPUCore');
     }
@@ -117,6 +120,10 @@ export default class CPUCore extends BaseScene {
         this.registerFilePanel = new RegisterFilePanel(this);
 
         this.instructionDecoderPanel = new InstructionDecoderPanel(this);
+
+        this.instructionMemoryPanel = new InstructionMemoryPanel(this);
+
+        this.programCounterPanel = new ProgramCounterPanel(this);
     }
 
     protected override handleInteraction(chip: Chip) {
@@ -139,44 +146,79 @@ export default class CPUCore extends BaseScene {
             return;
         }
 
+        if (chip.label === 'PROGRAM COUNTER') {
+
+            this.programCounterPanel.open();
+
+            return;
+        }
+
+        if (chip.label === 'INSTRUCTION MEM') {
+
+            this.instructionMemoryPanel.open();
+
+            return;
+        }
+
         super.handleInteraction(chip);
     }
 
     protected override handleCustomPanel(
-    interactPressed: boolean,
-    escapePressed: boolean
-): boolean {
+        interactPressed: boolean,
+        escapePressed: boolean
+    ): boolean {
 
-    if (this.aluPanel.isOpen()) {
+        if (this.aluPanel.isOpen()) {
 
-        if (interactPressed || escapePressed) {
+            if (interactPressed || escapePressed) {
 
-            this.aluPanel.close();
+                this.aluPanel.close();
+            }
+
+            return true;
         }
 
-        return true;
-    }
+        if (this.registerFilePanel.isOpen()) {
 
-    if (this.registerFilePanel.isOpen()) {
+            if (interactPressed || escapePressed) {
 
-        if (interactPressed || escapePressed) {
+                this.registerFilePanel.close();
+            }
 
-            this.registerFilePanel.close();
+            return true;
         }
 
-        return true;
-    }
+        if (this.instructionDecoderPanel.isOpen()) {
 
-    if (this.instructionDecoderPanel.isOpen()) {
+            if (interactPressed || escapePressed) {
 
-        if (interactPressed || escapePressed) {
+                this.instructionDecoderPanel.close();
+            }
 
-            this.instructionDecoderPanel.close();
+            return true;
         }
 
-        return true;
-    }
+        if (this.programCounterPanel.isOpen()) {
 
-    return false;
-}
+            if (interactPressed || escapePressed) {
+
+                this.programCounterPanel.close();
+            }
+
+            return true;
+        }
+
+        if (this.instructionMemoryPanel.isOpen()) {
+
+            if (interactPressed || escapePressed) {
+
+                this.instructionMemoryPanel.close();
+            }
+
+            return true;
+        }
+
+
+        return false;
+    }
 }
