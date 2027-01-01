@@ -7,6 +7,7 @@ import RegisterFilePanel from '../ui/RegisterFilePanel';
 import InstructionDecoderPanel from '../ui/InstructionDecoderPanel';
 import InstructionMemoryPanel from '../ui/InstructionMemoryPanel';
 import ProgramCounterPanel from '../ui/ProgramCounterPanel';
+import ProcessorPanel from '../ui/ProcessorPanel';
 
 export default class CPUCore extends BaseScene {
 
@@ -15,6 +16,8 @@ export default class CPUCore extends BaseScene {
     private instructionDecoderPanel!: InstructionDecoderPanel;
     private instructionMemoryPanel!: InstructionMemoryPanel;
     private programCounterPanel!: ProgramCounterPanel;
+    private processorPanel!: ProcessorPanel;
+
     constructor() {
         super('CPUCore');
     }
@@ -94,7 +97,20 @@ export default class CPUCore extends BaseScene {
                 'Exploring RISC-V processor architecture, ' +
                 'digital hardware and on-chip communication.\n\n' +
                 'Research exhibit under development.'
+            ),
+
+            new Chip(
+                this,
+                350, 360,
+                260, 100,
+                'PROCESSOR',
+                0x64ffda,
+
+                'Integrated RV32I processor demonstrating ' +
+                'instruction fetch, decode, execution, ' +
+                'and register writeback.'
             )
+
         ];
 
         this.add.text(30, 25, 'CPU CORE', {
@@ -124,6 +140,8 @@ export default class CPUCore extends BaseScene {
         this.instructionMemoryPanel = new InstructionMemoryPanel(this);
 
         this.programCounterPanel = new ProgramCounterPanel(this);
+
+        this.processorPanel = new ProcessorPanel(this);
     }
 
     protected override handleInteraction(chip: Chip) {
@@ -156,6 +174,13 @@ export default class CPUCore extends BaseScene {
         if (chip.label === 'INSTRUCTION MEM') {
 
             this.instructionMemoryPanel.open();
+
+            return;
+        }
+
+        if (chip.label === 'PROCESSOR') {
+
+            this.processorPanel.open();
 
             return;
         }
@@ -213,6 +238,17 @@ export default class CPUCore extends BaseScene {
             if (interactPressed || escapePressed) {
 
                 this.instructionMemoryPanel.close();
+            }
+
+            return true;
+        }
+
+
+        if (this.processorPanel.isOpen()) {
+
+            if (interactPressed || escapePressed) {
+
+                this.processorPanel.close();
             }
 
             return true;
