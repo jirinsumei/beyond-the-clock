@@ -532,4 +532,390 @@ describe('Processor', () => {
         expect(processor.readRegister(3)).toBe(30);
     });
 
+
+describe('I-type processor execution', () => {
+
+    let processor: Processor;
+
+    beforeEach(() => {
+
+        processor = new Processor();
+    });
+
+
+    function encodeIType(
+        immediate: number,
+        rs1: number,
+        funct3: number,
+        rd: number
+    ): number {
+
+        return (
+
+            ((immediate & 0xFFF) << 20) |
+            (rs1 << 15) |
+            (funct3 << 12) |
+            (rd << 7) |
+            0x13
+
+        ) >>> 0;
+    }
+
+
+    const operations = [
+
+        {
+            name: 'ADDI',
+            funct3: 0,
+            immediate: 13,
+            a: 20,
+            expected: 33
+        },
+
+        {
+            name: 'SLLI',
+            funct3: 1,
+            immediate: 5,
+            a: 3,
+            expected: 96
+        },
+
+        {
+            name: 'SLTI',
+            funct3: 2,
+            immediate: -1,
+            a: 0xFFFFFFFE,
+            expected: 1
+        },
+
+        {
+            name: 'SLTIU',
+            funct3: 3,
+            immediate: -1,
+            a: 10,
+            expected: 1
+        },
+
+        {
+            name: 'XORI',
+            funct3: 4,
+            immediate: -1,
+            a: 0x12345678,
+            expected: 0xEDCBA987
+        },
+
+        {
+            name: 'SRLI',
+            funct3: 5,
+            immediate: 1,
+            a: 0x80000000,
+            expected: 0x40000000
+        },
+
+        {
+            name: 'SRAI',
+            funct3: 5,
+            immediate: 0x401,
+            a: 0x80000000,
+            expected: 0xC0000000
+        },
+
+        {
+            name: 'ORI',
+            funct3: 6,
+            immediate: 0x0F,
+            a: 0xF0,
+            expected: 0xFF
+        },
+
+        {
+            name: 'ANDI',
+            funct3: 7,
+            immediate: 0x0F,
+            a: 0xAB,
+            expected: 0x0B
+        }
+    ];
+
+
+    it.each(operations)(
+
+        'executes $name correctly',
+
+        ({ funct3, immediate, a, expected }) => {
+
+            processor.loadProgram([
+
+                encodeIType(
+                    immediate,
+                    1,
+                    funct3,
+                    3
+                )
+            ]);
+
+            processor.initializeRegister(1, a);
+
+            processor.clock();
+
+            expect(
+                processor.readRegister(3)
+            ).toBe(expected);
+
+            expect(processor.getPC()).toBe(4);
+
+            expect(processor.getCycle()).toBe(1);
+        }
+    );
+
+
+    it('initializes a register using ADDI and x0', () => {
+
+        // addi x1, x0, 13
+
+        processor.loadProgram([0x00D00093]);
+
+        processor.clock();
+
+        expect(processor.readRegister(1)).toBe(13);
+
+        expect(processor.readRegister(0)).toBe(0);
+    });
+
+
+    it('selects the immediate instead of RS2 data', () => {
+
+        // addi x3, x1, 5
+
+        processor.loadProgram([
+
+            encodeIType(5, 1, 0, 3)
+        ]);
+
+        processor.initializeRegister(1, 10);
+
+        processor.initializeRegister(5, 999);
+
+        const state = processor.evaluate();
+
+        expect(state.decoded.useImmediate).toBe(true);
+
+        expect(state.operandA).toBe(10);
+
+        expect(state.operandB).toBe(5);
+
+        expect(state.aluResult?.result).toBe(15);
+
+        processor.clock();
+
+        expect(processor.readRegister(3)).toBe(15);
+    });
+
+
+    it('preserves register operand selection for R-type', () => {
+
+        // add x3, x1, x2
+
+        processor.loadProgram([0x002081B3]);
+
+        processor.initializeRegister(1, 10);
+
+        processor.initializeRegister(2, 20);
+
+        const state = processor.evaluate();
+
+        expect(state.decoded.useImmediate).toBe(false);
+
+        expect(state.operandB).toBe(20);
+
+        expect(state.aluResult?.result).toBe(30);
+    });
+
+
+    it('supports negative ADDI immediates', () => {
+
+        processor.loadProgram([
+
+            encodeIType(-5, 1, 0, 3)
+        ]);
+
+        processor.initializeRegister(1, 20);
+
+        const state = processor.evaluate();
+
+        expect(state.operandB).toBe(0xFFFFFFFB);
+
+        processor.clock();
+
+        expect(processor.readRegister(3)).toBe(15);
+    });
+
+
+    it('supports the minimum signed immediate', () => {
+
+        processor.loadProgram([
+
+            encodeIType(-2048, 0, 0, 1)
+        ]);
+
+        processor.clock();
+
+        expect(
+            processor.readRegister(1)
+        ).toBe(0xFFFFF800);
+    });
+
+
+    it('supports the maximum signed immediate', () => {
+
+        processor.loadProgram([
+
+            encodeIType(2047, 0, 0, 1)
+        ]);
+
+        processor.clock();
+
+        expect(
+            processor.readRegister(1)
+        ).toBe(2047);
+    });
+
+
+    it('supports immediate arithmetic wraparound', () => {
+
+        processor.loadProgram([
+
+            encodeIType(1, 1, 0, 3)
+        ]);
+
+        processor.initializeRegister(
+            1, 0xFFFFFFFF
+        );
+
+        processor.clock();
+
+        expect(processor.readRegister(3)).toBe(0);
+    });
+
+
+    it('ignores immediate instruction writes to x0', () => {
+
+        processor.loadProgram([
+
+            encodeIType(100, 0, 0, 0)
+        ]);
+
+        processor.clock();
+
+        expect(processor.readRegister(0)).toBe(0);
+
+        expect(processor.getPC()).toBe(4);
+    });
+
+
+    it('supports the destination as the source register', () => {
+
+        // addi x1, x1, 5
+
+        processor.loadProgram([
+
+            encodeIType(5, 1, 0, 1)
+        ]);
+
+        processor.initializeRegister(1, 10);
+
+        processor.clock();
+
+        expect(processor.readRegister(1)).toBe(15);
+    });
+
+
+    it('evaluates an immediate without committing state', () => {
+
+        processor.loadProgram([0x00D00093]);
+
+        const state = processor.evaluate();
+
+        expect(state.aluResult?.result).toBe(13);
+
+        expect(processor.readRegister(1)).toBe(0);
+
+        expect(processor.getPC()).toBe(0);
+
+        expect(processor.getCycle()).toBe(0);
+    });
+
+
+    it('rejects invalid shift-immediate instructions', () => {
+
+        processor.loadProgram([
+
+            encodeIType(0x405, 1, 1, 3)
+        ]);
+
+        processor.initializeRegister(1, 100);
+
+        const before = processor.getRegisters();
+
+        expect(
+            () => processor.clock()
+        ).toThrow('Unsupported instruction');
+
+        expect(processor.getRegisters()).toEqual(before);
+
+        expect(processor.getPC()).toBe(0);
+
+        expect(processor.getCycle()).toBe(0);
+    });
+
+
+    it('executes a self-initializing mixed program', () => {
+
+        processor.loadProgram([
+
+            0x00D00093, // addi x1, x0, 13
+
+            0x2A500113, // addi x2, x0, 677
+
+            0x002081B3, // add x3, x1, x2
+
+            0xFA618213, // addi x4, x3, -90
+
+            0x00221293  // slli x5, x4, 2
+        ]);
+
+
+        processor.clock();
+
+        expect(processor.readRegister(1)).toBe(13);
+
+
+        processor.clock();
+
+        expect(processor.readRegister(2)).toBe(677);
+
+
+        processor.clock();
+
+        expect(processor.readRegister(3)).toBe(690);
+
+
+        processor.clock();
+
+        expect(processor.readRegister(4)).toBe(600);
+
+
+        processor.clock();
+
+        expect(processor.readRegister(5)).toBe(2400);
+
+
+        expect(processor.getPC()).toBe(20);
+
+        expect(processor.getCycle()).toBe(5);
+    });
+
+});
+
+
 });

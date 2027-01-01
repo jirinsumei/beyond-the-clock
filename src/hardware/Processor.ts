@@ -109,6 +109,12 @@ export default class Processor {
                 decoded.rs2
             );
 
+        const operandA = operands.readData1;
+
+        const operandB = decoded.useImmediate
+            ? decoded.immediate >>> 0
+            : operands.readData2;
+
 
         // EXECUTE
 
@@ -120,8 +126,8 @@ export default class Processor {
         ) {
 
             aluResult = ALU.execute(
-                operands.readData1,
-                operands.readData2,
+                operandA,
+                operandB,
                 decoded.aluOperation,
                 32
             );
@@ -150,9 +156,9 @@ export default class Processor {
 
             decoded,
 
-            operandA: operands.readData1,
+            operandA,
 
-            operandB: operands.readData2,
+            operandB,
 
             aluResult,
 
