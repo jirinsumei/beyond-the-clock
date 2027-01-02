@@ -131,7 +131,7 @@ export default class InstructionDecoderPanel {
 
         this.createText(
             -410, -248,
-            'RV32I // R-TYPE INSTRUCTION FORMAT',
+            'RV32I // R-TYPE & I-TYPE INSTRUCTIONS',
             13, '#8299ad'
         );
 
@@ -203,7 +203,7 @@ export default class InstructionDecoderPanel {
 
         this.createText(
             -410, -95,
-            'INSTRUCTION FIELD EXTRACTION',
+            'RAW BIT FIELDS // R-TYPE LAYOUT',
             14, '#b99cff'
         );
 
