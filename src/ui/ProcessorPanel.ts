@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 
 import Processor from '../hardware/Processor';
 
+import InstructionFormatter from '../utils/InstructionFormatter';
+
 import type {
     ExecutionState
 } from '../hardware/Processor';
@@ -235,7 +237,7 @@ export default class ProcessorPanel {
 
         this.createText(
             -398, -120,
-            'REGISTER OPERANDS',
+            'ALU OPERANDS',
             12, '#82b9ff'
         );
 
@@ -583,25 +585,8 @@ export default class ProcessorPanel {
         state: ExecutionState
     ): string {
 
-        const decoded = state.decoded;
-
-        if (
-            !decoded.valid ||
-            !decoded.aluOperation
-        ) {
-
-            return 'UNSUPPORTED';
-        }
-
-        return (
-
-            `${decoded.aluOperation.toLowerCase()} ` +
-
-            `x${decoded.rd}, ` +
-
-            `x${decoded.rs1}, ` +
-
-            `x${decoded.rs2}`
+        return InstructionFormatter.toAssembly(
+            state.decoded
         );
     }
 
@@ -631,7 +616,10 @@ export default class ProcessorPanel {
 
                     state?.decoded.rs1 === i ||
 
-                    state?.decoded.rs2 === i
+                    (
+                        !state?.decoded.useImmediate &&
+                        state?.decoded.rs2 === i
+                    )
                 );
 
 
@@ -743,7 +731,9 @@ export default class ProcessorPanel {
 
                 ? `A: ${this.toHex(state.operandA)}\n` +
 
-                  `B: ${this.toHex(state.operandB)}`
+                `B: ${this.toHex(state.operandB)} ` +
+
+                `${decoded.useImmediate ? 'IMM' : 'REG'}`
 
                 : 'A: --\nB: --'
         );
@@ -764,11 +754,14 @@ export default class ProcessorPanel {
 
         this.controlDisplay.setText(
 
-            `RD: ${decoded.valid ? 'x' + decoded.rd : '--'}\n` +
+            `RD: ${decoded.valid ? 'x' + decoded.rd : '--'}` +
+
+            ` | SRC: ${decoded.valid
+                ? Number(decoded.useImmediate)
+                : '--'}\n` +
 
             `REG WRITE: ${state.writeEnable ? 1 : 0}`
         );
-
 
         this.refreshRegisters(state);
 

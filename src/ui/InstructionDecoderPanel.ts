@@ -1,8 +1,9 @@
 
 import Phaser from 'phaser';
 
-import InstructionDecoder
-    from '../hardware/InstructionDecoder';
+import InstructionDecoder from '../hardware/InstructionDecoder';
+
+import InstructionFormatter from '../utils/InstructionFormatter';
 
 
 export default class InstructionDecoderPanel {
@@ -23,6 +24,8 @@ export default class InstructionDecoderPanel {
 
     private hexDisplay!: Phaser.GameObjects.Text;
     private assemblyDisplay!: Phaser.GameObjects.Text;
+
+    private immediateDisplay!: Phaser.GameObjects.Text;
 
 
     constructor(scene: Phaser.Scene) {
@@ -274,6 +277,13 @@ export default class InstructionDecoderPanel {
 
     private createAssemblyDisplay(): void {
 
+        this.immediateDisplay = this.createText(
+            35, 30,
+            '',
+            13,
+            '#64ffda'
+        );
+
         this.createText(
             -410, 30,
             'DECODED ASSEMBLY',
@@ -343,11 +353,10 @@ export default class InstructionDecoderPanel {
         );
 
         const presets = [
-
             { name: 'ADD', value: 0x01468B33 },
             { name: 'SUB', value: 0x41468B33 },
-            { name: 'XOR', value: 0x0146CB33 },
-            { name: 'SRA', value: 0x4146DB33 },
+            { name: 'ADDI', value: 0x00D00093 },
+            { name: 'SRAI', value: 0x4050D193 },
             { name: 'MUL', value: 0x03468B33 },
             { name: 'RESET', value: 0x00000000 }
         ];
@@ -476,25 +485,23 @@ export default class InstructionDecoderPanel {
 
         // Display the decoded assembly instruction.
 
-        if (decoded.valid && decoded.aluOperation) {
+        this.assemblyDisplay.setText(
+            InstructionFormatter.toAssembly(decoded)
+        );
 
-            const assembly =
-                `${decoded.aluOperation.toLowerCase()} ` +
-                `x${decoded.rd}, ` +
-                `x${decoded.rs1}, ` +
-                `x${decoded.rs2}`;
+        this.assemblyDisplay.setColor(
+            decoded.valid
+                ? '#64ffda'
+                : '#ffca76'
+        );
 
-            this.assemblyDisplay.setText(assembly);
-            this.assemblyDisplay.setColor('#64ffda');
-
-        } else {
-
-            this.assemblyDisplay.setText(
-                'UNSUPPORTED INSTRUCTION'
-            );
-
-            this.assemblyDisplay.setColor('#ffca76');
-        }
+        this.immediateDisplay.setText(
+            decoded.valid
+                ? decoded.useImmediate
+                    ? `FORMAT: I | IMM: ${decoded.immediate}`
+                    : 'FORMAT: R | IMM: N/A'
+                : 'FORMAT: UNSUPPORTED'
+        );
 
 
         // Refresh the decoded control signals.
@@ -502,7 +509,9 @@ export default class InstructionDecoderPanel {
         const signals: Record<string, string> = {
 
             'RS1': `x${decoded.rs1}`,
-            'RS2': `x${decoded.rs2}`,
+            'RS2': decoded.valid && !decoded.useImmediate
+                ? `x${decoded.rs2}`
+                : 'N/A',
             'RD': `x${decoded.rd}`,
 
             'ALU OP':

@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import ProgramCounter from '../hardware/ProgramCounter';
 import InstructionMemory from '../hardware/InstructionMemory';
 import InstructionDecoder from '../hardware/InstructionDecoder';
-
+import InstructionFormatter from '../utils/InstructionFormatter';
 
 export default class InstructionMemoryPanel {
 
@@ -497,17 +497,8 @@ export default class InstructionMemoryPanel {
         const decoded =
             InstructionDecoder.decode(instruction);
 
-        if (!decoded.valid || !decoded.aluOperation) {
-
-            return 'UNSUPPORTED';
-        }
-
-        return (
-
-            `${decoded.aluOperation.toLowerCase()} ` +
-            `x${decoded.rd}, ` +
-            `x${decoded.rs1}, ` +
-            `x${decoded.rs2}`
+        return InstructionFormatter.toAssembly(
+            decoded
         );
     }
 
